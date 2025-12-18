@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auctioneers Search Engine - Kenya</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        #disclaimer {
+            background-color: #f0f0f0;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        .search-section {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .filter-group {
+            margin-bottom: 10px;
+        }
+        label {
+            display: inline-block;
+            width: 150px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 6px;
+            width: 200px;
+        }
+        button {
+            padding: 8px 12px;
+            margin-top: 10px;
+        }
+        #results {
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .status-active {
+            color: green;
+            font-weight: bold;
+        }
+        .status-inactive {
+            color: red;
+            font-weight: bold;
+        }
+        #addForm {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        #addForm input, #addForm select {
+            margin-bottom: 10px;
+            padding: 6px;
+            width: 250px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Auctioneers Search Engine - Kenya</h1>
+    
+    <div id="disclaimer">
+        <p>Auctioneers are licensed by the auctioneers licensing board of Kenya. We exist in two classes with different allowable practises per class. This is not a legal confirmation of one being licensed or unlincesed but a site where the auctioneers willing have acknowledge and given the go ahead to be listed publicly to ensure proffesionalism in their duties by quick acces and confirmation to their workability and licensing. Note: auctioneers under the Auctioneers act and guidelines are allowed to employ people who can act on their own behalf to execute limited duties. An employee of an auctioneer must always carry and present his work badge issued by the licensed Auctioneer where the details and contact details of the licensed Auctioneer are clearly indicated. Auctioneers are licensed court officers and will always practise proffesionally as so.</p>
+    </div>
+    
+    <div class="search-section">
+        <h2>Search for Licensed Auctioneers</h2>
+        
+        <div class="filter-group">
+            <label for="nameFilter">Name:</label>
+            <input type="text" id="nameFilter" placeholder="Enter name...">
+        </div>
+        
+        <div class="filter-group">
+            <label for="licenseFilter">License Number:</label>
+            <input type="text" id="licenseFilter" placeholder="Enter license number...">
+        </div>
+        
+        <div class="filter-group">
+            <label for="classFilter">Class:</label>
+            <select id="classFilter">
+                <option value="">All Classes</option>
+                <option value="Class A">Class A</option>
+                <option value="Class B">Class B</option>
+            </select>
+        </div>
+        
+        <div class="filter-group">
+            <label for="statusFilter">Status:</label>
+            <select id="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="Active">Active (Allowed to Practice)</option>
+                <option value="Inactive">Inactive (Not Allowed to Practice)</option>
+            </select>
+        </div>
+        
+        <div class="filter-group">
+            <label for="onlyActive">Only Show Active:</label>
+            <input type="checkbox" id="onlyActive">
+        </div>
+        
+        <button onclick="searchAuctioneers()">Search</button>
+        <button onclick="resetFilters()" style="margin-left: 10px;">Reset Filters</button>
+    </div>
+    
+    <div id="results"></div>
+    
+    <h2>Admin: Add Auctioneer</h2>
+    <form id="addForm">
+        <label for="name">Name:</label><br>
+        <input type="text" id="name" required><br>
+        
+        <label for="license">License Number:</label><br>
+        <input type="text" id="license" required><br>
+        
+        <label for="class">Class:</label><br>
+        <select id="class" required>
+            <option value="Class A">Class A</option>
+            <option value="Class B">Class B</option>
+        </select><br>
+        
+        <label for="expiry">License Expiry Date:</label><br>
+        <input type="date" id="expiry" required><br>
+        
+        <label for="status">Status:</label><br>
+        <select id="status" required>
+            <option value="Active">Active (Allowed to Practice)</option>
+            <option value="Inactive">Inactive (Not Allowed to Practice)</option>
+        </select><br>
+        
+        <button type="button" onclick="addAuctioneer()">Add Auctioneer</button>
+    </form>
+    
+    <script>
+        // Load auctioneers from localStorage or initialize empty array
+        let auctioneers = JSON.parse(localStorage.getItem('auctioneers')) || [];
+        
+        const today = new Date('2025-12-18'); // Current date as provided
+        
+        // Function to check if license is valid (not expired)
+        function isLicenseValid(expiryDate) {
+            if (!expiryDate) return false;
+            const exp = new Date(expiryDate);
+            return exp >= today;
+        }
+        
+        // Function to add a new auctioneer
+        function addAuctioneer() {
+            const name = document.getElementById('name').value.trim();
+            const license = document.getElementById('license').value.trim();
+            const aucClass = document.getElementById('class').value;
+            const expiry = document.getElementById('expiry').value;
+            const status = document.getElementById('status').value;
+            
+            if (!name || !license || !expiry) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+            
+            // Prevent duplicate license numbers
+            if (auctioneers.some(a => a.license === license)) {
+                alert('An auctioneer with this license number already exists.');
+                return;
+            }
+            
+            const newAuctioneer = {
+                name,
+                license,
+                class: aucClass,
+                expiry,
+                status
+            };
+            
+            auctioneers.push(newAuctioneer);
+            localStorage.setItem('auctioneers', JSON.stringify(auctioneers));
+            
+            // Clear form
+            document.getElementById('addForm').reset();
+            alert('Auctioneer added successfully!');
+            searchAuctioneers(); // Refresh results
+        }
+        
+        // Function to search and display auctioneers with advanced filters
+        function searchAuctioneers() {
+            let filtered = auctioneers;
+            
+            const nameQuery = document.getElementById('nameFilter').value.toLowerCase().trim();
+            const licenseQuery = document.getElementById('licenseFilter').value.toLowerCase().trim();
+            const classQuery = document.getElementById('classFilter').value;
+            const statusQuery = document.getElementById('statusFilter').value;
+            const onlyActive = document.getElementById('onlyActive').checked;
+            
+            if (nameQuery) {
+                filtered = filtered.filter(a => a.name.toLowerCase().includes(nameQuery));
+            }
+            
+            if (licenseQuery) {
+                filtered = filtered.filter(a => a.license.toLowerCase().includes(licenseQuery));
+            }
+            
+            if (classQuery) {
+                filtered = filtered.filter(a => a.class === classQuery);
+            }
+            
+            if (statusQuery) {
+                filtered = filtered.filter(a => a.status === statusQuery);
+            }
+            
+            if (onlyActive) {
+                filtered = filtered.filter(a => a.status === 'Active' && isLicenseValid(a.expiry));
+            }
+            
+            let html = '';
+            if (filtered.length === 0) {
+                html = '<p>No results found matching your filters.</p>';
+            } else {
+                html = '<table>';
+                html += '<tr><th>Name</th><th>License Number</th><th>Class</th><th>Expiry Date</th><th>Status</th><th>License Validity</th></tr>';
+                filtered.forEach(a => {
+                    const valid = isLicenseValid(a.expiry);
+                    const validityText = valid ? '<span style="color:green;">Valid</span>' : '<span style="color:red;">Expired</span>';
+                    const statusClass = a.status === 'Active' ? 'status-active' : 'status-inactive';
+                    html += `<tr>
+                        <td>${a.name}</td>
+                        <td>${a.license}</td>
+                        <td>${a.class}</td>
+                        <td>${a.expiry}</td>
+                        <td class="\( {statusClass}"> \){a.status}</td>
+                        <td>${validityText}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+            }
+            
+            document.getElementById('results').innerHTML = html;
+        }
+        
+        // Reset filters and show all
+        function resetFilters() {
+            document.getElementById('nameFilter').value = '';
+            document.getElementById('licenseFilter').value = '';
+            document.getElementById('classFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('onlyActive').checked = false;
+            searchAuctioneers();
+        }
+        
+        // Initial load: show all auctioneers
+        searchAuctioneers();
+    </script>
+    
+    <p><strong>Note:</strong> This is a basic local demo using browser localStorage. For a real production website, use a secure server, database (e.g., MySQL or Firebase), user authentication for admin additions, and proper validation. Data persists only in your browser. Added automatic expiry check based on current date (December 18, 2025) and a "Only Show Active" checkbox for quick filtering of currently practicing auctioneers.</p>
+</body>
+</html>
